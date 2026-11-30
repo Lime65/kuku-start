@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: macos-14
+    # The only macOS-specific test (real Carbon registration) is skipped in CI,
+    # so the pipeline runs on Linux and cross-compiles for darwin instead of
+    # depending on a macOS runner image.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -18,6 +24,11 @@ jobs:
 
       - name: Build
         run: CGO_ENABLED=0 go build ./...
+
+      - name: Cross-build darwin (arm64, amd64)
+        run: |
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build ./...
 
       - name: Vet
         run: go vet ./...
