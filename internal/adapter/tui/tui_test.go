@@ -128,7 +128,7 @@ func TestAddRejectsDuplicate(t *testing.T) {
 	m = send(t, m, "a")
 	m.inputs[0].SetValue("cmd+shift+o")
 	m.inputs[1].SetValue("com.apple.TextEdit")
-	m = send(t, m, "enter")
+	send(t, m, "enter")
 
 	if m.formErr == "" || !strings.Contains(m.formErr, "duplicate") {
 		t.Fatalf("duplicate not rejected: %q", m.formErr)
@@ -145,7 +145,7 @@ func TestEditBinding(t *testing.T) {
 		t.Fatalf("prefill hotkey = %q", got)
 	}
 	m.inputs[1].SetValue("com.apple.TextEdit")
-	m = send(t, m, "enter")
+	send(t, m, "enter")
 
 	if store.saves != 1 {
 		t.Fatalf("saves = %d", store.saves)
@@ -170,7 +170,7 @@ func TestDeleteBinding(t *testing.T) {
 	}
 
 	m = send(t, m, "d")
-	m = send(t, m, "y")
+	send(t, m, "y")
 	if store.saves != 1 {
 		t.Fatalf("saves = %d", store.saves)
 	}

@@ -32,7 +32,7 @@ func newDoctorCmd() *cobra.Command {
 			var registrar port.HotkeyRegistrar
 			if reg, regErr := carbon.New(newLogger()); regErr == nil {
 				registrar = reg
-				defer reg.Close()
+				defer func() { _ = reg.Close() }()
 			}
 
 			lockPath, _ := platform.LockPath()

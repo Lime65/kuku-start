@@ -9,6 +9,7 @@ import (
 // mapping from these names to macOS virtual key codes.
 type Key string
 
+// Named keys. Letters, digits and F-keys are validated by buildKeys.
 const (
 	KeySpace        Key = "space"
 	KeyTab          Key = "tab"

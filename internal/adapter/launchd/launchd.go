@@ -101,9 +101,11 @@ func Install(ctx context.Context, spec Spec, plistPath string) error {
 	if err != nil {
 		return err
 	}
+	//nolint:gosec // ~/Library/LaunchAgents is world-readable by convention
 	if err := os.MkdirAll(filepath.Dir(plistPath), 0o755); err != nil {
 		return fmt.Errorf("create LaunchAgents dir: %w", err)
 	}
+	//nolint:gosec // log directories are world-readable by convention
 	if err := os.MkdirAll(filepath.Dir(spec.LogPath), 0o755); err != nil {
 		return fmt.Errorf("create log dir: %w", err)
 	}
@@ -171,8 +173,8 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	}
 	tmpName := tmp.Name()
 	defer func() {
-		tmp.Close()
-		os.Remove(tmpName)
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
 	}()
 	if err := tmp.Chmod(perm); err != nil {
 		return err

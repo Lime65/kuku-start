@@ -157,6 +157,7 @@ type infoPlist struct {
 }
 
 func readApp(path string) (port.App, bool) {
+	//nolint:gosec // path comes from walking the known application directories
 	data, err := os.ReadFile(filepath.Join(path, "Contents", "Info.plist"))
 	if err != nil {
 		return port.App{}, false

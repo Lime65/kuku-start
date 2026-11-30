@@ -8,6 +8,7 @@ import (
 // Modifier is a bit set of chord modifiers.
 type Modifier uint8
 
+// Modifier bits, combined with |.
 const (
 	ModCmd Modifier = 1 << iota
 	ModCtrl
@@ -44,6 +45,7 @@ func (c Chord) String() string {
 	return c.Mods.String() + "+" + string(c.Key)
 }
 
+// IsZero reports whether the chord is unset.
 func (c Chord) IsZero() bool { return c.Mods == 0 && c.Key == "" }
 
 var modifierAliases = map[string]Modifier{

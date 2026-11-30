@@ -54,23 +54,23 @@ func (s *Server) Serve(ctx context.Context) error {
 		return fmt.Errorf("listen on %s: %w", s.path, err)
 	}
 	if err := os.Chmod(s.path, 0o600); err != nil {
-		ln.Close()
-		os.Remove(s.path)
+		_ = ln.Close()
+		_ = os.Remove(s.path)
 		return fmt.Errorf("chmod socket: %w", err)
 	}
 	s.mu.Lock()
 	s.ln = ln
 	s.mu.Unlock()
 	defer func() {
-		ln.Close()
-		os.Remove(s.path)
+		_ = ln.Close()
+		_ = os.Remove(s.path)
 	}()
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	go func() {
 		<-ctx.Done()
-		ln.Close()
+		_ = ln.Close()
 	}()
 
 	for {
@@ -100,7 +100,7 @@ func (s *Server) Close() error {
 }
 
 func (s *Server) handle(conn net.Conn) {
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(requestTimeout))
 
 	uid, err := peerUID(conn)
@@ -109,6 +109,7 @@ func (s *Server) handle(conn net.Conn) {
 		_ = json.NewEncoder(conn).Encode(Response{Error: "permission denied"})
 		return
 	}
+	//nolint:gosec // a macOS UID always fits in uint32
 	if uid != uint32(os.Getuid()) {
 		s.log.Warn("control: rejected connection from another user", "uid", uid)
 		_ = json.NewEncoder(conn).Encode(Response{Error: "permission denied"})
@@ -169,7 +170,7 @@ func removeStaleSocket(path string) error {
 	}
 	conn, err := net.DialTimeout("unix", path, 200*time.Millisecond)
 	if err == nil {
-		conn.Close()
+		_ = conn.Close()
 		return fmt.Errorf("another process is already listening on %s", path)
 	}
 	if err := os.Remove(path); err != nil {

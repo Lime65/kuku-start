@@ -184,8 +184,8 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 	}
 	tmpName := tmp.Name()
 	defer func() {
-		tmp.Close()
-		os.Remove(tmpName)
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
 	}()
 	if err := tmp.Chmod(perm); err != nil {
 		return fmt.Errorf("chmod temp config: %w", err)

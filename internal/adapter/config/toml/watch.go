@@ -20,7 +20,7 @@ func (s *Store) Watch(ctx context.Context, changed func()) error {
 	if err != nil {
 		return err
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 
 	target := filepath.Clean(s.path)
 	if err := w.Add(filepath.Dir(target)); err != nil {

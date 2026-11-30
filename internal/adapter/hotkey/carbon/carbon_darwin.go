@@ -12,6 +12,8 @@
 // RunApplicationEventLoop, which must also run on the main thread. The Carbon
 // callback does O(1) work and hands the user callback to a worker goroutine, so
 // a slow launch can never stall the event loop.
+//
+//nolint:gosec // FFI boundary: unsafe.Pointer and OSStatus narrowing are required here.
 package carbon
 
 import (

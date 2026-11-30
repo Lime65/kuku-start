@@ -12,6 +12,7 @@ const CurrentVersion = 1
 // Feedback selects the optional launch sound.
 type Feedback string
 
+// Feedback values.
 const (
 	FeedbackNone  Feedback = "none"
 	FeedbackSound Feedback = "sound"

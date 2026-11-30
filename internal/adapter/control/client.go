@@ -42,7 +42,7 @@ func Call(ctx context.Context, socketPath, cmd string) (Response, error) {
 		}
 		return Response{}, fmt.Errorf("connect to daemon: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	deadline := time.Now().Add(3 * time.Second)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {

@@ -12,6 +12,7 @@ import (
 // CheckStatus is the severity of one diagnostic result.
 type CheckStatus string
 
+// Check statuses.
 const (
 	CheckOK   CheckStatus = "ok"
 	CheckWarn CheckStatus = "warn"
@@ -137,11 +138,11 @@ func probeHotkeys(cfg core.Config, reg port.HotkeyRegistrar) Check {
 	return Check{"hotkeys", CheckOK, fmt.Sprintf("%d chord(s) accepted by macOS", len(cfg.Bindings))}
 }
 
-func joinLimited(items []string, max int) string {
+func joinLimited(items []string, limit int) string {
 	out := ""
 	for i, s := range items {
-		if i == max {
-			out += fmt.Sprintf(" (+%d more)", len(items)-max)
+		if i == limit {
+			out += fmt.Sprintf(" (+%d more)", len(items)-limit)
 			break
 		}
 		if i > 0 {

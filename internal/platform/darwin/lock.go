@@ -26,12 +26,13 @@ func AcquireLock(path string) (*Lock, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, fmt.Errorf("create lock dir: %w", err)
 	}
+	//nolint:gosec // path is this tool's own state file
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("open lock file: %w", err)
 	}
 	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
-		f.Close()
+		_ = f.Close()
 		if errors.Is(err, unix.EWOULDBLOCK) {
 			return nil, ErrLocked
 		}
@@ -56,11 +57,12 @@ func (l *Lock) Release() error {
 
 // LockHeld reports whether some process currently holds the lock.
 func LockHeld(path string) bool {
+	//nolint:gosec // path is this tool's own state file
 	f, err := os.OpenFile(path, os.O_RDWR, 0o600)
 	if err != nil {
 		return false
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		return true
 	}
@@ -70,6 +72,7 @@ func LockHeld(path string) bool {
 
 // ReadPID returns the PID recorded in the lock file, or 0.
 func ReadPID(path string) int {
+	//nolint:gosec // path is this tool's own state file
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return 0

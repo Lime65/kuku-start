@@ -122,11 +122,13 @@ func sameFile(a, b string) bool {
 }
 
 func copyFile(src, dst string, perm os.FileMode) error {
+	//nolint:gosec // src is the path of the running executable
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return err
 	}
 	dir := filepath.Dir(dst)
+	//nolint:gosec // the installed binary's directory is world-readable by convention
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -136,8 +138,8 @@ func copyFile(src, dst string, perm os.FileMode) error {
 	}
 	tmpName := tmp.Name()
 	defer func() {
-		tmp.Close()
-		os.Remove(tmpName)
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
 	}()
 	if err := tmp.Chmod(perm); err != nil {
 		return err

@@ -59,8 +59,11 @@ func startServer(t *testing.T) (string, *fakeController) {
 	}}
 	srv := NewServer(sock, ctrl, slog.New(slog.DiscardHandler))
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- srv.Serve(ctx) }()
+	done := make(chan struct{})
+	go func() {
+		_ = srv.Serve(ctx)
+		close(done)
+	}()
 
 	deadline := time.Now().Add(3 * time.Second)
 	for {

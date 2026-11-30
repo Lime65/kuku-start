@@ -195,7 +195,7 @@ func TestStartRegistersAndLaunches(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	if !reg.has("cmd+shift+o") {
 		t.Fatal("binding was not registered")
@@ -220,7 +220,7 @@ func TestDedupeRepeatedPresses(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	reg.fire(t, "cmd+shift+o")
 	waitFor(t, "first launch", func() bool { return len(launcher.snapshot()) == 1 })
@@ -241,7 +241,7 @@ func TestReloadAddsAndRemoves(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	store.set(testConfig(t, [2]string{"cmd+shift+t", "com.apple.TextEdit"}))
 	if err := d.Reload(context.Background()); err != nil {
@@ -268,7 +268,7 @@ func TestReloadAppliesPartialOnFailure(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	conflict, _ := core.ParseChord("cmd+shift+x")
 	reg.fail[conflict] = errors.New("conflict")
@@ -312,7 +312,7 @@ func TestPauseStopsDispatch(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	if err := d.SetPaused(context.Background(), true); err != nil {
 		t.Fatal(err)
@@ -343,7 +343,7 @@ func TestStatusReportsBindings(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	status, err := d.Status(context.Background())
 	if err != nil {
@@ -367,7 +367,7 @@ func TestReloadRejectsInvalidConfig(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	store.err = errors.New("bad toml")
 	if err := d.Reload(context.Background()); err == nil {
@@ -388,7 +388,7 @@ func TestLaunchTimeoutFromConfig(t *testing.T) {
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	defer d.Close()
+	defer func() { _ = d.Close() }()
 
 	reg.fire(t, "cmd+shift+o")
 	time.Sleep(400 * time.Millisecond)

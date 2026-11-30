@@ -11,6 +11,7 @@ import (
 // TargetKind distinguishes how a binding launches something.
 type TargetKind uint8
 
+// Target kinds.
 const (
 	TargetAppBundle TargetKind = iota + 1 // LaunchServices bundle identifier
 	TargetAppPath                         // absolute path to a .app

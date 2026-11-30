@@ -8,6 +8,14 @@ linters:
   enable:
     - revive
     - gosec
+  settings:
+    errcheck:
+      # Printing to the terminal is best-effort; a failed write has nowhere
+      # useful to go and must not change the command's exit code.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
   exclusions:
     rules:
       # Launching a fixed, absolute binary with validated arguments is the
