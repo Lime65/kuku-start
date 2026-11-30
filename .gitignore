@@ -32,3 +32,13 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Local build and test state
+/bin/
+/dist/
+/.scratch/
+/.gomodcache/
+/.gocache/
+
+# macOS
+.DS_Store

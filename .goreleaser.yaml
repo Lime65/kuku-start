@@ -1,0 +1,35 @@
+version: 2
+
+project_name: kuku-start
+
+builds:
+  - id: kuku
+    main: ./cmd/kuku
+    binary: kuku
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+    goarch:
+      - arm64
+      - amd64
+    ldflags:
+      - -s -w
+      - -X github.com/Lime65/kuku-start/internal/version.Version={{ .Version }}
+      - -X github.com/Lime65/kuku-start/internal/version.Commit={{ .Commit }}
+      - -X github.com/Lime65/kuku-start/internal/version.Date={{ .CommitDate }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"

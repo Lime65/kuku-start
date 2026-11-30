@@ -1,0 +1,23 @@
+version: "2"
+
+run:
+  timeout: 3m
+
+linters:
+  default: standard
+  enable:
+    - revive
+    - gosec
+  exclusions:
+    rules:
+      # Launching a fixed, absolute binary with validated arguments is the
+      # whole point of this tool; G204 is not applicable.
+      - linters: [gosec]
+        text: "G204"
+      - path: _test\.go
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
