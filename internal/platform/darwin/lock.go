@@ -57,8 +57,10 @@ func (l *Lock) Release() error {
 
 // LockHeld reports whether some process currently holds the lock.
 func LockHeld(path string) bool {
+	// Read-only is enough for flock and works even when the file is not
+	// writable by the caller (e.g. a diagnostic run as another user).
 	//nolint:gosec // path is this tool's own state file
-	f, err := os.OpenFile(path, os.O_RDWR, 0o600)
+	f, err := os.OpenFile(path, os.O_RDONLY, 0)
 	if err != nil {
 		return false
 	}
