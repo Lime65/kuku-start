@@ -12,6 +12,8 @@ func testAppPath(t *testing.T) string {
 
 func TestNewTargetBranches(t *testing.T) {
 	appPath := testAppPath(t)
+	exePath := filepath.Join(t.TempDir(), "App.exe")
+	lnkPath := filepath.Join(t.TempDir(), "App.lnk")
 	tests := []struct {
 		name   string
 		bundle string
@@ -31,6 +33,8 @@ func TestNewTargetBranches(t *testing.T) {
 		{name: "bad bundle", bundle: "not a bundle", ok: false},
 		{name: "relative path", path: "Applications/X.app", ok: false},
 		{name: "non app path", path: "/usr/bin/true", ok: false},
+		{name: "windows exe", path: exePath, kind: TargetAppPath, value: exePath, ok: true},
+		{name: "windows lnk", path: lnkPath, kind: TargetAppPath, value: lnkPath, ok: true},
 		{name: "bad scheme", url: "file:///etc/passwd", ok: false},
 		{name: "url with args", url: "https://example.com", args: []string{"x"}, ok: false},
 		{name: "url without host", url: "https://", ok: false},

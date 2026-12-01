@@ -18,6 +18,20 @@ const (
 	TargetURL                             // http(s) URL
 )
 
+// launchablePathSuffixes are the application bundle / executable extensions we
+// accept for path targets. .app covers macOS, the rest Windows.
+var launchablePathSuffixes = []string{".app", ".exe", ".lnk", ".bat", ".cmd", ".com"}
+
+func launchablePath(path string) bool {
+	lower := strings.ToLower(path)
+	for _, suffix := range launchablePathSuffixes {
+		if strings.HasSuffix(lower, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
 // bundleIDPattern mirrors the character set Apple accepts for bundle
 // identifiers closely enough to catch typos, without rejecting valid odd ones.
 var bundleIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$`)
@@ -55,8 +69,8 @@ func NewTarget(bundle, path, rawURL string, args []string) (Target, error) {
 		if !filepath.IsAbs(path) {
 			return Target{}, fmt.Errorf("path %q must be absolute", path)
 		}
-		if !strings.HasSuffix(path, ".app") {
-			return Target{}, fmt.Errorf("path %q must point to a .app bundle", path)
+		if !launchablePath(path) {
+			return Target{}, fmt.Errorf("path %q must point to an application (.app) or executable (.exe/.lnk/.bat/.cmd/.com)", path)
 		}
 		return Target{Kind: TargetAppPath, Value: filepath.Clean(path), Args: args}, nil
 	default:

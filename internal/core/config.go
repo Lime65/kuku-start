@@ -101,8 +101,8 @@ func validateTarget(t Target) error {
 			return fmt.Errorf("invalid bundle identifier %q", t.Value)
 		}
 	case TargetAppPath:
-		if !strings.HasSuffix(t.Value, ".app") {
-			return fmt.Errorf("path %q must point to a .app bundle", t.Value)
+		if !launchablePath(t.Value) {
+			return fmt.Errorf("path %q must point to an application or executable", t.Value)
 		}
 	case TargetURL:
 		if len(t.Args) > 0 {

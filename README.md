@@ -50,22 +50,43 @@ cd kuku-start
 .\setup.ps1
 ```
 
-`setup.ps1` 构建 `bin\kuku.exe` 并调用 `kuku.exe install`：把二进制复制到
-`%APPDATA%\kuku-start\bin\`，写
+`setup.ps1` 会构建并安装：编译 `bin\kuku.exe`，复制到
+`%APPDATA%\kuku-start\bin\kuku.exe`，写
 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启，并把该目录加进用户 `PATH`。
 
-**装完要新开一个终端**，PATH 才会生效，然后：
+不想用脚本就手动两步：
 
 ```powershell
-kuku tui
-# 或：kuku add ctrl+shift+o --path "C:\Path\App.exe"
+go build -o bin\kuku.exe .\cmd\kuku
+.\bin\kuku.exe install
 ```
+
+**装完要新开一个终端**（PATH 是安装时改的），然后常用命令和 macOS 一样：
+
+```powershell
+kuku add ctrl+shift+o --path "C:\Program Files\App\App.exe"
+kuku add ctrl+shift+g --url https://github.com
+kuku list
+kuku validate
+kuku doctor
+kuku tui
+```
+
+文件位置：
+
+| 内容 | 路径 |
+| --- | --- |
+| 配置 | `%APPDATA%\kuku-start\config.toml` |
+| 日志 | `%LOCALAPPDATA%\kuku-start\logs\daemon.log` |
+| 二进制 | `%APPDATA%\kuku-start\bin\kuku.exe` |
+| 自启 | `HKCU\...\CurrentVersion\Run` 下的 `kuku-start` |
 
 Windows 与 macOS 的差异：
 
-- 应用用 `--path` 指向 `.exe` 或 `.lnk`，没有 bundle id；
-- `cmd` 修饰键映射为 Win 键；
+- 没有 bundle id，用 `--path` 指向 `.exe` 或 `.lnk`；`--app` 会直接报错；
+- 配置里的 `cmd` 映射为 Win 键，`ctrl` / `opt` / `shift` 不变；
 - `status` / `reload` / `pause` / `resume` 暂未实现（改配置仍会自动重载）；
+- 热键冲突会直接报错（`RegisterHotKey` 返回 1409），比 macOS 好定位；
 - 尚未在真机验证，遇到问题欢迎提 issue。
 
 ## 使用
@@ -87,13 +108,14 @@ Windows 与 macOS 的差异：
 | `kuku doctor` | 环境体检 |
 | `kuku install [--dry-run]` | 初始化配置、安装自启、把 `kuku` 加进 `PATH` |
 | `kuku uninstall` | 移除自启和 `PATH` 项 |
+| `kuku version` | 版本信息 |
 
 > `status` / `reload` / `pause` / `resume` 目前仅 macOS 可用；Windows 下改配置仍会自动重载。
-| `kuku version` | 版本信息 |
 
 ### 配置
 
-默认路径 `~/Library/Application Support/kuku-start/config.toml`，
+默认路径：macOS 是 `~/Library/Application Support/kuku-start/config.toml`，
+Windows 是 `%APPDATA%\kuku-start\config.toml`。
 可用 `--config <path>` 或 `KUKU_CONFIG` 覆盖。保存后守护进程自动重载。
 
 ```toml
