@@ -60,33 +60,75 @@ xattr -d com.apple.quarantine ./kuku
 前置：Windows 10+、Go 1.26+、git。全程普通用户权限，不需要管理员。
 
 ```powershell
-git clone https://github.com/Lime65/kuku-start.git
-cd kuku-start
-.\setup.ps1
+winget install GoLang.Go Git.Git
 ```
 
-`setup.ps1` 会构建并安装：编译 `bin\kuku.exe`，复制到
-`%APPDATA%\kuku-start\bin\kuku.exe`，写
-`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启，把该目录加进用户 `PATH`，
-并在后台启动守护进程（输出写到 `%LOCALAPPDATA%\kuku-start\logs\daemon.log`）。
-
-不想用脚本就手动两步：
+装完重开一个 PowerShell。国内网络先给 Go 设代理，否则拉依赖会超时：
 
 ```powershell
+go env -w GOPROXY=https://goproxy.cn,direct
+```
+
+然后构建安装：
+
+```powershell
+git clone https://github.com/Lime65/kuku-start.git
+cd kuku-start
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+> 直接 `.\setup.ps1` 可能被执行策略拦住；也可以先 `Set-ExecutionPolicy -Scope Process Bypass`。
+
+`setup.ps1` 会：
+
+1. 编译 `bin\kuku.exe`；
+2. 复制到 `%APPDATA%\kuku-start\bin\kuku.exe`；
+3. 写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启；
+4. 把 `%APPDATA%\kuku-start\bin` 加进用户 `PATH`；
+5. 在后台启动守护进程，输出写到 `%LOCALAPPDATA%\kuku-start\logs\daemon.log`。
+
+**装完新开一个终端**（PATH 是安装时改的），检查：
+
+```powershell
+kuku version
+kuku doctor
+```
+
+`doctor` 里应该是 running、autostart loaded、hotkeys accepted by the system：
+
+```
+OK  daemon     running
+OK  autostart  loaded, Run key: "C:\...\kuku.exe" run --config "C:\...\config.toml"
+OK  hotkeys    1 chord(s) accepted by the system
+```
+
+添加热键：
+
+```powershell
+kuku add ctrl+alt+p --path "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+kuku add ctrl+shift+g --url https://github.com
+kuku list
+kuku tui
+```
+
+按 `Ctrl+Alt+P` 应该打开 PowerShell；已经在运行时则切到前台。改配置文件后守护进程会自动重载，不需要重启。
+
+自启已经由 `install` 写进 Run 键，下次登录 Windows 会启动，不需要开终端。想手动在后台启动一次：
+
+```powershell
+Start-Process -WindowStyle Hidden "$env:APPDATA\kuku-start\bin\kuku.exe" `
+  -ArgumentList 'run','--config',"$env:APPDATA\kuku-start\config.toml"
+```
+
+更新代码后：
+
+```powershell
+git pull
 go build -o bin\kuku.exe .\cmd\kuku
 .\bin\kuku.exe install
 ```
 
-**装完要新开一个终端**（PATH 是安装时改的），然后常用命令和 macOS 一样：
-
-```powershell
-kuku add ctrl+shift+o --path "C:\Program Files\App\App.exe"
-kuku add ctrl+shift+g --url https://github.com
-kuku list
-kuku validate
-kuku doctor
-kuku tui
-```
+> 必须用刚编译的 `.\bin\kuku.exe` 执行 install；PATH 里的 `kuku` 是旧副本，用它 install 只会复制它自己。
 
 文件位置：
 
@@ -97,13 +139,21 @@ kuku tui
 | 二进制 | `%APPDATA%\kuku-start\bin\kuku.exe` |
 | 自启 | `HKCU\...\CurrentVersion\Run` 下的 `kuku-start` |
 
+排查：
+
+```powershell
+(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name kuku-start).'kuku-start'
+Get-Process kuku
+Get-Content "$env:LOCALAPPDATA\kuku-start\logs\daemon.log" -Tail 50
+```
+
 Windows 与 macOS 的差异：
 
 - 没有 bundle id，用 `--path` 指向 `.exe` 或 `.lnk`；`--app` 会直接报错；
 - 配置里的 `cmd` 映射为 Win 键，`ctrl` / `opt` / `shift` 不变；
 - `status` / `reload` / `pause` / `resume` 暂未实现（改配置仍会自动重载）；
 - 热键冲突会直接报错（`RegisterHotKey` 返回 1409），比 macOS 好定位；
-- 尚未在真机验证，遇到问题欢迎提 issue。
+- 仍属实验性，遇到问题欢迎提 issue。
 
 ## 使用
 
