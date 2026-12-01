@@ -10,42 +10,35 @@ macOS 全局热键启动器：按下 `⌘⇧O` 打开 Safari，`⌃⌥T` 打开�
 
 ## 安装
 
+前置：macOS 13+、Go 1.26+、git、make（Command Line Tools）。不需要 sudo。
+
 ```bash
-git clone https://github.com/Lime65/kuku-start.git
-cd kuku-start
-make build
-sudo make install          # 装到 /usr/local/bin/kuku
+git clone https://github.com/Lime65/kuku-start.git && cd kuku-start
+make setup
+kuku tui
 ```
 
-不想用 sudo：
+`make setup` 会构建并一次性完成：
+
+- 配置不存在时创建默认配置（已有的绝不覆盖）；
+- 把二进制装到 `~/Library/Application Support/kuku-start/bin/`，注册登录自启；
+- 把 `kuku` 软链进 `PATH` 里可写的目录（`/opt/homebrew/bin`、`/usr/local/bin`、`~/.local/bin`、`~/bin`）；
+- 一个可写目录都没有时，打印一条 `sudo ln -sf ...` 让你自己决定。
+
+最后一条 `kuku tui` 用来加第一条热键；也可以直接用命令：
 
 ```bash
-make install PREFIX=$HOME/.local
-export PATH="$HOME/.local/bin:$PATH"   # 建议写进 ~/.zshrc
-```
-
-初始化并添加第一条热键：
-
-```bash
-kuku init
 kuku add cmd+shift+o --app com.apple.Safari
 ```
 
-前台试运行（保持终端开着）：
+检查：
 
 ```bash
-kuku run
-```
-
-按一次 `⌘⇧O`，Safari 会启动或切到前台。确认可用后 `Ctrl-C` 停掉，装成登录自启：
-
-```bash
-kuku install
 kuku status
+kuku doctor
 ```
 
-> `make install` 把二进制放进 `PATH`，让你能直接敲 `kuku`；
-> `kuku install` 安装 LaunchAgent，让守护进程登录后自动运行。两者互不替代。
+> 想把二进制装到 `/usr/local/bin` 可以用 `sudo make install`，但 `make setup` 不需要它。
 
 ## 使用
 
@@ -64,8 +57,8 @@ kuku status
 | `kuku pause` / `kuku resume` | 暂停 / 恢复热键派发 |
 | `kuku tui` | 终端 UI 编辑绑定 |
 | `kuku doctor` | 环境体检 |
-| `kuku install [--dry-run]` | 安装登录自启 |
-| `kuku uninstall` | 移除登录自启 |
+| `kuku install [--dry-run]` | 初始化配置、安装自启、把 `kuku` 加进 `PATH` |
+| `kuku uninstall` | 移除自启和 `PATH` 软链 |
 | `kuku version` | 版本信息 |
 
 ### 配置
@@ -135,11 +128,11 @@ kuku tui
 ## 卸载
 
 ```bash
-kuku uninstall                                        # 移除自启
-sudo make uninstall                                   # 移除 /usr/local/bin/kuku
-# 卸载到 ~/.local 的用：make uninstall PREFIX=$HOME/.local
+kuku uninstall
 rm -rf "$HOME/Library/Application Support/kuku-start" "$HOME/Library/Logs/kuku-start"
 ```
+
+`kuku uninstall` 会停止并移除 LaunchAgent，同时删掉指向本工具的 `kuku` 软链；配置、日志和二进制留在原处，由第二条命令清理。
 
 ## 注意
 

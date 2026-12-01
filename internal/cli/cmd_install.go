@@ -9,16 +9,21 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Lime65/kuku-start/internal/adapter/launchd"
+	"github.com/Lime65/kuku-start/internal/core"
 	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
 )
 
 func newInstallCmd() *cobra.Command {
-	var dryRun bool
+	var (
+		dryRun bool
+		noLink bool
+	)
 	cmd := &cobra.Command{
 		Use:   "install",
-		Short: "Install and start the per-user LaunchAgent",
-		Long: "Copies the kuku binary into ~/Library/Application Support/kuku-start/bin, writes a " +
-			"LaunchAgent and boots it. The agent keeps the daemon alive across logins.",
+		Short: "Set up config, autostart and the kuku command",
+		Long: "One-shot setup: creates a default config when missing, copies the kuku binary into " +
+			"~/Library/Application Support/kuku-start/bin, installs the LaunchAgent, and links " +
+			"`kuku` into a writable PATH directory. Existing configs are never overwritten.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -28,17 +33,6 @@ func newInstallCmd() *cobra.Command {
 			if err != nil {
 				return failf(exitError, "%v", err)
 			}
-			cfg, err := store.Load(ctx)
-			if err != nil {
-				if errors.Is(err, os.ErrNotExist) {
-					return failf(exitUsage, "no config at %s; run `kuku init` first", cfgPath)
-				}
-				return failf(exitUsage, "%v", err)
-			}
-			if len(cfg.Bindings) == 0 {
-				fmt.Fprintln(cmd.ErrOrStderr(), "warning: config has no bindings yet")
-			}
-
 			binPath, err := platform.BinaryPath()
 			if err != nil {
 				return failf(exitError, "%v", err)
@@ -67,6 +61,21 @@ func newInstallCmd() *cobra.Command {
 				return nil
 			}
 
+			cfg, err := store.Load(ctx)
+			switch {
+			case errors.Is(err, os.ErrNotExist):
+				cfg = core.Config{Version: core.CurrentVersion, Options: core.DefaultOptions()}
+				if saveErr := store.Save(ctx, cfg); saveErr != nil {
+					return failf(exitError, "create config: %v", saveErr)
+				}
+				fmt.Fprintf(out, "created %s\n", cfgPath)
+			case err != nil:
+				return failf(exitUsage, "%v", err)
+			}
+			if len(cfg.Bindings) == 0 {
+				fmt.Fprintln(cmd.ErrOrStderr(), "note: no bindings yet; add one with `kuku tui` or `kuku add`")
+			}
+
 			exe, err := os.Executable()
 			if err != nil {
 				return failf(exitError, "locate executable: %v", err)
@@ -82,11 +91,33 @@ func newInstallCmd() *cobra.Command {
 			}
 			fmt.Fprintf(out, "installed LaunchAgent %s\n", platform.Label)
 			fmt.Fprintf(out, "  binary: %s\n  config: %s\n  log:    %s\n", binPath, cfgPath, logPath)
-			fmt.Fprintf(out, "  status: launchctl print %s\n", "gui/$UID/"+platform.Label)
+
+			if !noLink {
+				home, _ := os.UserHomeDir()
+				res, linkErr := platform.LinkBinary(binPath, os.Getenv("PATH"), platform.LinkCandidates(home))
+				if linkErr != nil {
+					fmt.Fprintf(out, "  command: could not add kuku to PATH: %v\n", linkErr)
+				} else {
+					switch {
+					case res.Linked != "" && res.Existed:
+						fmt.Fprintf(out, "  command: %s (already linked)\n", res.Linked)
+					case res.Linked != "":
+						fmt.Fprintf(out, "  command: %s\n", res.Linked)
+					default:
+						fmt.Fprintf(out, "  command: not on PATH; run:\n    sudo ln -sf %q /usr/local/bin/kuku\n", binPath)
+					}
+					if flagVerbose {
+						for _, skipped := range res.Skipped {
+							fmt.Fprintf(out, "  skipped: %s\n", skipped)
+						}
+					}
+				}
+			}
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the plist instead of installing")
+	cmd.Flags().BoolVar(&noLink, "no-link", false, "do not add kuku to PATH")
 	return cmd
 }
 
@@ -103,7 +134,13 @@ func newUninstallCmd() *cobra.Command {
 			if err := launchd.Uninstall(cmd.Context(), platform.Label, plistPath); err != nil {
 				return failf(exitError, "%v", err)
 			}
+			binPath, _ := platform.BinaryPath()
+			home, _ := os.UserHomeDir()
+			removed := platform.RemoveLink(binPath, platform.LinkCandidates(home))
 			fmt.Fprintf(cmd.OutOrStdout(), "removed LaunchAgent %s\n", platform.Label)
+			for _, link := range removed {
+				fmt.Fprintf(cmd.OutOrStdout(), "removed command %s\n", link)
+			}
 			return nil
 		},
 	}

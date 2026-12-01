@@ -9,12 +9,16 @@ LDFLAGS := -s -w \
 	-X github.com/Lime65/kuku-start/internal/version.Commit=$(COMMIT) \
 	-X github.com/Lime65/kuku-start/internal/version.Date=$(DATE)
 
-.PHONY: all build test race vet fmt lint check clean install uninstall snapshot
+.PHONY: all build setup test race vet fmt lint check clean install uninstall snapshot
 
 all: build
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o $(BINARY) ./cmd/kuku
+
+# One-shot install: build, then let the binary set up config, autostart and PATH.
+setup: build
+	./bin/kuku install
 
 test:
 	go test ./...
