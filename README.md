@@ -40,6 +40,21 @@ kuku status
 kuku doctor
 ```
 
+### 从 Release 安装（macOS）
+
+不想装 Go 的话，直接下载对应架构的包（Apple Silicon 用 `arm64`，Intel 用 `amd64`）：
+
+```bash
+tar -xzf kuku-start_*_darwin_arm64.tar.gz
+./kuku install
+```
+
+从浏览器下载的包会带 quarantine 标记，首次运行如果提示"无法验证开发者"：
+
+```bash
+xattr -d com.apple.quarantine ./kuku
+```
+
 ### Windows（实验性）
 
 前置：Windows 10+、Go 1.26+、git。全程普通用户权限，不需要管理员。
