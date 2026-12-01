@@ -7,9 +7,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
+	"github.com/Lime65/kuku-start/internal/platform"
 	"github.com/Lime65/kuku-start/internal/port"
 )
 
@@ -36,6 +42,36 @@ func (a *Autostart) Install(_ context.Context, spec port.AutostartSpec) error {
 		return fmt.Errorf("write Run value: %w", err)
 	}
 	return nil
+}
+
+// Start launches the daemon in the background with its output appended to the
+// configured log file. A Run key only takes effect at the next sign-in, so this
+// is what makes `kuku install` usable immediately.
+func (a *Autostart) Start(_ context.Context, spec port.AutostartSpec) error {
+	if platform.LockHeld("") {
+		return nil // already running
+	}
+	if err := os.MkdirAll(filepath.Dir(spec.LogPath), 0o700); err != nil {
+		return fmt.Errorf("create log dir: %w", err)
+	}
+	//nolint:gosec // log path comes from this tool's own support directory
+	logFile, err := os.OpenFile(spec.LogPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return fmt.Errorf("open log: %w", err)
+	}
+	defer func() { _ = logFile.Close() }()
+
+	cmd := exec.Command(spec.Binary, "run", "--config", spec.ConfigPath)
+	cmd.Stdout = logFile
+	cmd.Stderr = logFile
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		HideWindow:    true,
+		CreationFlags: windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP,
+	}
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start daemon: %w", err)
+	}
+	return cmd.Process.Release()
 }
 
 // Uninstall removes the Run value if present.

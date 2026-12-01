@@ -135,7 +135,7 @@ func probeHotkeys(cfg core.Config, reg port.HotkeyRegistrar) Check {
 	if len(failed) > 0 {
 		return Check{"hotkeys", CheckFail, joinLimited(failed, 3)}
 	}
-	return Check{"hotkeys", CheckOK, fmt.Sprintf("%d chord(s) accepted by macOS", len(cfg.Bindings))}
+	return Check{"hotkeys", CheckOK, fmt.Sprintf("%d chord(s) accepted by the system", len(cfg.Bindings))}
 }
 
 func joinLimited(items []string, limit int) string {

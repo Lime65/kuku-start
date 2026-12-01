@@ -220,3 +220,21 @@ func TestViewsRender(t *testing.T) {
 		t.Fatalf("confirm view missing content:\n%s", view)
 	}
 }
+
+func TestStatusUnavailable(t *testing.T) {
+	m, _ := newModel(t, testConfig(t, [2]string{"cmd+shift+o", "com.apple.Safari"}))
+	if !m.statusUnavailable {
+		t.Fatal("missing control channel should mark status unavailable")
+	}
+	if line := m.daemonLine(); !strings.Contains(line, "unavailable") {
+		t.Fatalf("daemon line = %q", line)
+	}
+	if state, _ := m.stateFor(m.cfg.Bindings[0]); state != "—" {
+		t.Fatalf("state = %q, want a dash", state)
+	}
+
+	m.deps.Running = func() bool { return true }
+	if line := m.daemonLine(); !strings.Contains(line, "running") {
+		t.Fatalf("daemon line with live lock = %q", line)
+	}
+}

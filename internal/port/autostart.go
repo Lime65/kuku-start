@@ -14,6 +14,9 @@ type AutostartSpec struct {
 // Windows uses the per-user Run key.
 type Autostart interface {
 	Install(ctx context.Context, spec AutostartSpec) error
+	// Start launches the daemon now. macOS already starts it during Install;
+	// Windows needs it because writing a Run key only affects future logins.
+	Start(ctx context.Context, spec AutostartSpec) error
 	Uninstall(ctx context.Context, spec AutostartSpec) error
 	Status(ctx context.Context, spec AutostartSpec) (bool, string)
 	// Describe returns the generated definition (plist, registry command) for

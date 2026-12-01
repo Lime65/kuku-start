@@ -43,6 +43,9 @@ type Deps struct {
 	Store        port.Store
 	LoadStatus   func(context.Context) (port.Status, error)
 	ReloadDaemon func(context.Context) error
+	// Running is used when the control channel is unavailable (Windows): the
+	// single-instance lock still tells us whether the daemon is alive.
+	Running func() bool
 }
 
 // Model is the bubbletea model.
@@ -50,8 +53,9 @@ type Model struct {
 	deps Deps
 	cfg  core.Config
 
-	status    *port.Status
-	statusErr string
+	status            *port.Status
+	statusErr         string
+	statusUnavailable bool
 
 	mode    mode
 	cursor  int
@@ -97,9 +101,12 @@ func newInputs() []textinput.Model {
 
 func (m *Model) refreshStatus(ctx context.Context) {
 	if m.deps.LoadStatus == nil {
-		m.statusErr = "status unavailable"
+		m.status = nil
+		m.statusUnavailable = true
+		m.statusErr = ""
 		return
 	}
+	m.statusUnavailable = false
 	st, err := m.deps.LoadStatus(ctx)
 	if err != nil {
 		m.status = nil
@@ -447,7 +454,13 @@ func (m *Model) viewHelp() string {
 }
 
 func (m *Model) daemonLine() string {
-	if m.statusErr != "" {
+	if m.statusUnavailable {
+		if m.deps.Running != nil && m.deps.Running() {
+			return warnStyle.Render("daemon: running (status unavailable)")
+		}
+		return warnStyle.Render("daemon: status unavailable")
+	}
+	if m.statusErr != "" || m.status == nil {
 		return warnStyle.Render("daemon: not running")
 	}
 	line := fmt.Sprintf("daemon: pid %d", m.status.PID)
@@ -458,8 +471,8 @@ func (m *Model) daemonLine() string {
 }
 
 func (m *Model) stateFor(b core.Binding) (string, lipgloss.Style) {
-	if m.status == nil {
-		return "unknown", dimStyle
+	if m.statusUnavailable || m.statusErr != "" || m.status == nil {
+		return "—", dimStyle
 	}
 	for _, sb := range m.status.Bindings {
 		if sb.Hotkey != b.Chord.String() {

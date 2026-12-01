@@ -26,6 +26,9 @@ func (a *Autostart) Install(ctx context.Context, spec port.AutostartSpec) error 
 	}, a.plistPath)
 }
 
+// Start is a no-op: bootstrap already launched the job.
+func (a *Autostart) Start(context.Context, port.AutostartSpec) error { return nil }
+
 // Uninstall stops the job and removes the plist.
 func (a *Autostart) Uninstall(ctx context.Context, spec port.AutostartSpec) error {
 	return launchd.Uninstall(ctx, spec.Label, a.plistPath)

@@ -24,6 +24,7 @@ func newTUICmd() *cobra.Command {
 
 			var loadStatus func(context.Context) (port.Status, error)
 			var reloadDaemon func(context.Context) error
+			var running func() bool
 			if control.Available() {
 				sock, sockErr := platform.SocketPath()
 				if sockErr != nil {
@@ -37,12 +38,17 @@ func newTUICmd() *cobra.Command {
 						return control.Reload(ctx, sock)
 					}
 				}
+			} else if lockPath, lockErr := platform.LockPath(); lockErr == nil {
+				// No control channel (Windows), but the instance lock still
+				// tells the TUI whether the daemon is alive.
+				running = func() bool { return platform.LockHeld(lockPath) }
 			}
 
 			if err := tui.Run(cmd.Context(), tui.Deps{
 				Store:        store,
 				LoadStatus:   loadStatus,
 				ReloadDaemon: reloadDaemon,
+				Running:      running,
 			}); err != nil {
 				return failf(exitError, "%v", err)
 			}

@@ -91,6 +91,9 @@ func newInstallCmd() *cobra.Command {
 			if err := autostart.Install(ctx, spec); err != nil {
 				return failf(exitError, "%v", err)
 			}
+			if err := autostart.Start(ctx, spec); err != nil {
+				fmt.Fprintf(cmd.ErrOrStderr(), "warning: autostart configured but the daemon did not start: %v\n", err)
+			}
 			fmt.Fprintln(out, "installed autostart")
 			fmt.Fprintf(out, "  binary: %s\n  config: %s\n  log:    %s\n", binPath, cfgPath, logPath)
 

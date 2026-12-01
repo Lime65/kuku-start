@@ -67,7 +67,8 @@ cd kuku-start
 
 `setup.ps1` 会构建并安装：编译 `bin\kuku.exe`，复制到
 `%APPDATA%\kuku-start\bin\kuku.exe`，写
-`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启，并把该目录加进用户 `PATH`。
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启，把该目录加进用户 `PATH`，
+并在后台启动守护进程（输出写到 `%LOCALAPPDATA%\kuku-start\logs\daemon.log`）。
 
 不想用脚本就手动两步：
 
