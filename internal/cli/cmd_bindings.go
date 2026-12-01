@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"runtime"
 	"slices"
 	"strings"
 	"text/tabwriter"
@@ -10,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Lime65/kuku-start/internal/core"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 )
 
 func newValidateCmd() *cobra.Command {
@@ -110,6 +111,9 @@ func newAddCmd() *cobra.Command {
 			target, err := core.NewTarget(app, path, url, args)
 			if err != nil {
 				return failf(exitUsage, "%v", err)
+			}
+			if target.Kind == core.TargetAppBundle && runtime.GOOS == "windows" {
+				return failf(exitUsage, "Windows does not have bundle identifiers; use --path with an .exe or .lnk")
 			}
 
 			store, cfgPath, err := newStore()

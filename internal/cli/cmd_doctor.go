@@ -10,17 +10,15 @@ import (
 	"github.com/spf13/cobra"
 
 	catalogdarwin "github.com/Lime65/kuku-start/internal/adapter/catalog/darwin"
-	"github.com/Lime65/kuku-start/internal/adapter/hotkey/carbon"
-	"github.com/Lime65/kuku-start/internal/adapter/launchd"
 	"github.com/Lime65/kuku-start/internal/app"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 	"github.com/Lime65/kuku-start/internal/port"
 )
 
 func newDoctorCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",
-		Short: "Diagnose config, session, launchd and hotkey problems",
+		Short: "Diagnose config, session, autostart and hotkey problems",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -30,7 +28,7 @@ func newDoctorCmd() *cobra.Command {
 			}
 
 			var registrar port.HotkeyRegistrar
-			if reg, regErr := carbon.New(newLogger()); regErr == nil {
+			if reg, regErr := newRegistrar(newLogger()); regErr == nil {
 				registrar = reg
 				defer func() { _ = reg.Close() }()
 			}
@@ -38,15 +36,19 @@ func newDoctorCmd() *cobra.Command {
 			lockPath, _ := platform.LockPath()
 			running := lockPath != "" && platform.LockHeld(lockPath)
 
+			var autostartFn func(context.Context) (bool, string)
+			if a, aerr := newAutostart(); aerr == nil {
+				spec := port.AutostartSpec{Label: platform.Label, ConfigPath: path}
+				autostartFn = func(ctx context.Context) (bool, string) { return a.Status(ctx, spec) }
+			}
+
 			checks := app.Diagnose(ctx, app.DoctorDeps{
 				Store:         store,
 				Catalog:       catalogdarwin.New(),
 				Registrar:     registrar,
 				DaemonRunning: running,
-				Launchd: func(ctx context.Context) (bool, string) {
-					return launchd.Status(ctx, platform.Label)
-				},
-				LookupEnv: os.Getenv,
+				Autostart:     autostartFn,
+				LookupEnv:     os.Getenv,
 			})
 
 			tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)

@@ -1,4 +1,6 @@
-package darwin
+//go:build !windows
+
+package platform
 
 import (
 	"errors"

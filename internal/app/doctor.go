@@ -35,7 +35,7 @@ type DoctorDeps struct {
 	Catalog       port.Catalog // optional
 	Registrar     port.HotkeyRegistrar
 	DaemonRunning bool
-	Launchd       func(context.Context) (bool, string) // optional
+	Autostart     func(context.Context) (bool, string) // optional
 	LookupEnv     func(string) string
 }
 
@@ -64,15 +64,15 @@ func Diagnose(ctx context.Context, deps DoctorDeps) []Check {
 		checks = append(checks, Check{"daemon", CheckWarn, "not running (hotkeys are inactive)"})
 	}
 
-	if deps.Launchd != nil {
-		loaded, detail := deps.Launchd(ctx)
+	if deps.Autostart != nil {
+		loaded, detail := deps.Autostart(ctx)
 		switch {
 		case loaded && deps.DaemonRunning:
-			checks = append(checks, Check{"launchd", CheckOK, "loaded, " + detail})
+			checks = append(checks, Check{"autostart", CheckOK, "loaded, " + detail})
 		case loaded:
-			checks = append(checks, Check{"launchd", CheckWarn, "loaded but daemon is not running (" + detail + ")"})
+			checks = append(checks, Check{"autostart", CheckWarn, "loaded but daemon is not running (" + detail + ")"})
 		default:
-			checks = append(checks, Check{"launchd", CheckWarn, "not installed; run `kuku install`"})
+			checks = append(checks, Check{"autostart", CheckWarn, "not installed; run `kuku install`"})
 		}
 	}
 

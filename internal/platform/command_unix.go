@@ -1,4 +1,6 @@
-package darwin
+//go:build !windows
+
+package platform
 
 import (
 	"fmt"
@@ -130,4 +132,22 @@ func RemoveLink(binary string, candidates []string) []string {
 		}
 	}
 	return removed
+}
+
+// EnsureCommand links kuku into a writable PATH directory. When none is usable
+// it returns a Hint with the exact sudo command instead of escalating.
+func EnsureCommand(binary string) (CommandResult, error) {
+	home, _ := os.UserHomeDir()
+	res, err := LinkBinary(binary, os.Getenv("PATH"), LinkCandidates(home))
+	out := CommandResult{Path: res.Linked, Already: res.Existed, Skipped: res.Skipped}
+	if out.Path == "" {
+		out.Hint = fmt.Sprintf("sudo ln -sf %q /usr/local/bin/kuku", binary)
+	}
+	return out, err
+}
+
+// RemoveCommand removes kuku symlinks that point at binary.
+func RemoveCommand(binary string) []string {
+	home, _ := os.UserHomeDir()
+	return RemoveLink(binary, LinkCandidates(home))
 }

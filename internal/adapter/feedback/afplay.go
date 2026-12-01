@@ -1,3 +1,5 @@
+//go:build darwin
+
 // Package feedback plays the optional launch sound with afplay. No permission
 // is involved and a failure is cosmetic, so callers only log it at debug level.
 package feedback

@@ -4,14 +4,12 @@ import (
 	"errors"
 	"os"
 	"os/signal"
-	"syscall"
 
 	"github.com/spf13/cobra"
 
 	"github.com/Lime65/kuku-start/internal/adapter/control"
-	"github.com/Lime65/kuku-start/internal/adapter/hotkey/carbon"
 	"github.com/Lime65/kuku-start/internal/app"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 	"github.com/Lime65/kuku-start/internal/version"
 )
 
@@ -27,7 +25,7 @@ func newRunCmd() *cobra.Command {
 }
 
 func runDaemon(cmd *cobra.Command) error {
-	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(cmd.Context(), shutdownSignals()...)
 	defer stop()
 
 	logger := newLogger()
@@ -49,14 +47,17 @@ func runDaemon(cmd *cobra.Command) error {
 	lock, err := platform.AcquireLock(lockPath)
 	if err != nil {
 		if errors.Is(err, platform.ErrLocked) {
-			return failf(exitAlreadyRunning, "%v (pid %d)", err, platform.ReadPID(lockPath))
+			if pid := platform.ReadPID(lockPath); pid > 0 {
+				return failf(exitAlreadyRunning, "%v (pid %d)", err, pid)
+			}
+			return failf(exitAlreadyRunning, "%v", err)
 		}
 		return failf(exitError, "%v", err)
 	}
 
 	logger.Info("starting", "config", cfgPath, "pid", os.Getpid())
 
-	registrar, err := carbon.New(logger)
+	registrar, err := newRegistrar(logger)
 	if err != nil {
 		_ = lock.Release()
 		return failf(exitError, "%v", err)
@@ -80,19 +81,21 @@ func runDaemon(cmd *cobra.Command) error {
 	// The control socket is a convenience, not a dependency: if it cannot be
 	// created the hotkeys keep working and `kuku status` explains the failure.
 	var controlServer *control.Server
-	if sockPath, sockErr := platform.SocketPath(); sockErr == nil {
-		controlServer = control.NewServer(sockPath, daemon, logger)
-		go func() {
-			if err := controlServer.Serve(ctx); err != nil && ctx.Err() == nil {
-				logger.Warn("control socket stopped", "err", err)
-			}
-		}()
+	if control.Available() {
+		if sockPath, sockErr := platform.SocketPath(); sockErr == nil {
+			controlServer = control.NewServer(sockPath, daemon, logger)
+			go func() {
+				if err := controlServer.Serve(ctx); err != nil && ctx.Err() == nil {
+					logger.Warn("control socket stopped", "err", err)
+				}
+			}()
+		}
 	}
 
 	// SIGHUP is the manual reload path for scripts and for reload_on_change=false.
 	hup := make(chan os.Signal, 1)
-	signal.Notify(hup, syscall.SIGHUP)
-	defer signal.Stop(hup)
+	notifyReload(hup)
+	defer stopReload(hup)
 	go func() {
 		for {
 			select {
@@ -114,6 +117,7 @@ func runDaemon(cmd *cobra.Command) error {
 	go func() {
 		<-ctx.Done()
 		logger.Info("shutting down")
+		stopHotkeyLoop()
 		if controlServer != nil {
 			_ = controlServer.Close()
 		}
@@ -123,7 +127,7 @@ func runDaemon(cmd *cobra.Command) error {
 		os.Exit(exitOK)
 	}()
 
-	if err := carbon.RunMainLoop(); err != nil {
+	if err := runHotkeyLoop(); err != nil {
 		_ = daemon.Close()
 		_ = registrar.Close()
 		_ = lock.Release()

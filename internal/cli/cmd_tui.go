@@ -7,7 +7,7 @@ import (
 
 	"github.com/Lime65/kuku-start/internal/adapter/control"
 	"github.com/Lime65/kuku-start/internal/adapter/tui"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 	"github.com/Lime65/kuku-start/internal/port"
 )
 
@@ -24,12 +24,18 @@ func newTUICmd() *cobra.Command {
 
 			var loadStatus func(context.Context) (port.Status, error)
 			var reloadDaemon func(context.Context) error
-			if sock, sockErr := platform.SocketPath(); sockErr == nil {
-				loadStatus = func(ctx context.Context) (port.Status, error) {
-					return control.Status(ctx, sock)
+			if control.Available() {
+				sock, sockErr := platform.SocketPath()
+				if sockErr != nil {
+					sock = ""
 				}
-				reloadDaemon = func(ctx context.Context) error {
-					return control.Reload(ctx, sock)
+				if sock != "" {
+					loadStatus = func(ctx context.Context) (port.Status, error) {
+						return control.Status(ctx, sock)
+					}
+					reloadDaemon = func(ctx context.Context) error {
+						return control.Reload(ctx, sock)
+					}
 				}
 			}
 

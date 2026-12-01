@@ -1,16 +1,18 @@
 # kuku-start
 
-macOS 全局热键启动器：按下 `⌘⇧O` 打开 Safari，`⌃⌥T` 打开终端。
+macOS / Windows（实验性）全局热键启动器：按下 `⌘⇧O` 打开 Safari，`⌃⌥T` 打开终端。
 无 GUI、不需要辅助功能授权，TOML 配置，可选用 TUI 编辑。
 
 ## 环境要求
 
-- macOS 13+
-- 从源码构建需要 Go 1.26+
+- macOS 13+，或 Windows 10+（实验性，尚未真机验证）
+- 从源码构建需要 Go 1.26+、git；macOS 还需要 make（Command Line Tools），Windows 用 PowerShell
 
 ## 安装
 
-前置：macOS 13+、Go 1.26+、git、make（Command Line Tools）。不需要 sudo。
+### macOS
+
+前置：Go 1.26+、git、make（Command Line Tools）。不需要 sudo。
 
 ```bash
 git clone https://github.com/Lime65/kuku-start.git && cd kuku-start
@@ -38,7 +40,33 @@ kuku status
 kuku doctor
 ```
 
-> 想把二进制装到 `/usr/local/bin` 可以用 `sudo make install`，但 `make setup` 不需要它。
+### Windows（实验性）
+
+前置：Windows 10+、Go 1.26+、git。全程普通用户权限，不需要管理员。
+
+```powershell
+git clone https://github.com/Lime65/kuku-start.git
+cd kuku-start
+.\setup.ps1
+```
+
+`setup.ps1` 构建 `bin\kuku.exe` 并调用 `kuku.exe install`：把二进制复制到
+`%APPDATA%\kuku-start\bin\`，写
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 自启，并把该目录加进用户 `PATH`。
+
+**装完要新开一个终端**，PATH 才会生效，然后：
+
+```powershell
+kuku tui
+# 或：kuku add ctrl+shift+o --path "C:\Path\App.exe"
+```
+
+Windows 与 macOS 的差异：
+
+- 应用用 `--path` 指向 `.exe` 或 `.lnk`，没有 bundle id；
+- `cmd` 修饰键映射为 Win 键；
+- `status` / `reload` / `pause` / `resume` 暂未实现（改配置仍会自动重载）；
+- 尚未在真机验证，遇到问题欢迎提 issue。
 
 ## 使用
 
@@ -58,7 +86,9 @@ kuku doctor
 | `kuku tui` | 终端 UI 编辑绑定 |
 | `kuku doctor` | 环境体检 |
 | `kuku install [--dry-run]` | 初始化配置、安装自启、把 `kuku` 加进 `PATH` |
-| `kuku uninstall` | 移除自启和 `PATH` 软链 |
+| `kuku uninstall` | 移除自启和 `PATH` 项 |
+
+> `status` / `reload` / `pause` / `resume` 目前仅 macOS 可用；Windows 下改配置仍会自动重载。
 | `kuku version` | 版本信息 |
 
 ### 配置
@@ -127,12 +157,21 @@ kuku tui
 
 ## 卸载
 
+macOS：
+
 ```bash
 kuku uninstall
 rm -rf "$HOME/Library/Application Support/kuku-start" "$HOME/Library/Logs/kuku-start"
 ```
 
-`kuku uninstall` 会停止并移除 LaunchAgent，同时删掉指向本工具的 `kuku` 软链；配置、日志和二进制留在原处，由第二条命令清理。
+Windows：
+
+```powershell
+kuku uninstall
+Remove-Item -Recurse -Force "$env:APPDATA\kuku-start", "$env:LOCALAPPDATA\kuku-start" -ErrorAction SilentlyContinue
+```
+
+`kuku uninstall` 会移除自启和 `PATH` 项；配置、日志和二进制由第二条命令清理。
 
 ## 注意
 

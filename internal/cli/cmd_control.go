@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/Lime65/kuku-start/internal/adapter/control"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 )
 
 func daemonSocket() (string, error) {
@@ -25,6 +25,9 @@ func newStatusCmd() *cobra.Command {
 		Short: "Show the running daemon and binding state",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !control.Available() {
+				return failf(exitError, "control channel is not available on this platform yet")
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), 3*time.Second)
 			defer cancel()
 
@@ -76,6 +79,9 @@ func newReloadCmd() *cobra.Command {
 		Short: "Ask the running daemon to re-read the config",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !control.Available() {
+				return failf(exitError, "control channel is not available on this platform yet")
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), 3*time.Second)
 			defer cancel()
 			sock, err := daemonSocket()
@@ -103,6 +109,9 @@ func newPauseCmd(resume bool) *cobra.Command {
 		Short: short,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !control.Available() {
+				return failf(exitError, "control channel is not available on this platform yet")
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), 3*time.Second)
 			defer cancel()
 			sock, err := daemonSocket()

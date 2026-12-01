@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Lime65/kuku-start/internal/adapter/launchd"
 	"github.com/Lime65/kuku-start/internal/core"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
+	"github.com/Lime65/kuku-start/internal/port"
 )
 
 func newInstallCmd() *cobra.Command {
@@ -21,9 +21,9 @@ func newInstallCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "Set up config, autostart and the kuku command",
-		Long: "One-shot setup: creates a default config when missing, copies the kuku binary into " +
-			"~/Library/Application Support/kuku-start/bin, installs the LaunchAgent, and links " +
-			"`kuku` into a writable PATH directory. Existing configs are never overwritten.",
+		Long: "One-shot setup: creates a default config when missing, copies the kuku binary into the " +
+			"per-user support directory, registers it to start at login, and adds `kuku` to PATH. " +
+			"Existing configs are never overwritten.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
@@ -42,22 +42,24 @@ func newInstallCmd() *cobra.Command {
 				return failf(exitError, "%v", err)
 			}
 			logPath := filepath.Join(logDir, "daemon.log")
-			plistPath, err := platform.PlistPath()
+
+			autostart, err := newAutostart()
 			if err != nil {
 				return failf(exitError, "%v", err)
 			}
-			spec := launchd.Spec{
+			spec := port.AutostartSpec{
 				Label:      platform.Label,
 				Binary:     binPath,
 				ConfigPath: cfgPath,
 				LogPath:    logPath,
 			}
-			plist, err := launchd.Render(spec)
-			if err != nil {
-				return failf(exitError, "%v", err)
-			}
+
 			if dryRun {
-				fmt.Fprintf(out, "# %s\n%s", plistPath, plist)
+				text, err := autostart.Describe(spec)
+				if err != nil {
+					return failf(exitError, "%v", err)
+				}
+				fmt.Fprint(out, text)
 				return nil
 			}
 
@@ -86,37 +88,37 @@ func newInstallCmd() *cobra.Command {
 				}
 			}
 
-			if err := launchd.Install(ctx, spec, plistPath); err != nil {
+			if err := autostart.Install(ctx, spec); err != nil {
 				return failf(exitError, "%v", err)
 			}
-			fmt.Fprintf(out, "installed LaunchAgent %s\n", platform.Label)
+			fmt.Fprintln(out, "installed autostart")
 			fmt.Fprintf(out, "  binary: %s\n  config: %s\n  log:    %s\n", binPath, cfgPath, logPath)
 
-			if !noLink {
-				home, _ := os.UserHomeDir()
-				res, linkErr := platform.LinkBinary(binPath, os.Getenv("PATH"), platform.LinkCandidates(home))
-				if linkErr != nil {
-					fmt.Fprintf(out, "  command: could not add kuku to PATH: %v\n", linkErr)
-				} else {
-					switch {
-					case res.Linked != "" && res.Existed:
-						fmt.Fprintf(out, "  command: %s (already linked)\n", res.Linked)
-					case res.Linked != "":
-						fmt.Fprintf(out, "  command: %s\n", res.Linked)
-					default:
-						fmt.Fprintf(out, "  command: not on PATH; run:\n    sudo ln -sf %q /usr/local/bin/kuku\n", binPath)
-					}
-					if flagVerbose {
-						for _, skipped := range res.Skipped {
-							fmt.Fprintf(out, "  skipped: %s\n", skipped)
-						}
-					}
+			if noLink {
+				return nil
+			}
+			res, linkErr := platform.EnsureCommand(binPath)
+			if linkErr != nil {
+				fmt.Fprintf(out, "  command: could not add kuku to PATH: %v\n", linkErr)
+				return nil
+			}
+			switch {
+			case res.Path != "" && res.Already:
+				fmt.Fprintf(out, "  command: %s (already linked)\n", res.Path)
+			case res.Path != "":
+				fmt.Fprintf(out, "  command: %s\n", res.Path)
+			case res.Hint != "":
+				fmt.Fprintf(out, "  command: not on PATH; run:\n    %s\n", res.Hint)
+			}
+			if flagVerbose {
+				for _, skipped := range res.Skipped {
+					fmt.Fprintf(out, "  skipped: %s\n", skipped)
 				}
 			}
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the plist instead of installing")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the autostart definition instead of installing")
 	cmd.Flags().BoolVar(&noLink, "no-link", false, "do not add kuku to PATH")
 	return cmd
 }
@@ -124,22 +126,22 @@ func newInstallCmd() *cobra.Command {
 func newUninstallCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "uninstall",
-		Short: "Stop and remove the LaunchAgent",
+		Short: "Stop and remove autostart",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			plistPath, err := platform.PlistPath()
+			out := cmd.OutOrStdout()
+			autostart, err := newAutostart()
 			if err != nil {
 				return failf(exitError, "%v", err)
 			}
-			if err := launchd.Uninstall(cmd.Context(), platform.Label, plistPath); err != nil {
+			binPath, _ := platform.BinaryPath()
+			spec := port.AutostartSpec{Label: platform.Label, Binary: binPath}
+			if err := autostart.Uninstall(cmd.Context(), spec); err != nil {
 				return failf(exitError, "%v", err)
 			}
-			binPath, _ := platform.BinaryPath()
-			home, _ := os.UserHomeDir()
-			removed := platform.RemoveLink(binPath, platform.LinkCandidates(home))
-			fmt.Fprintf(cmd.OutOrStdout(), "removed LaunchAgent %s\n", platform.Label)
-			for _, link := range removed {
-				fmt.Fprintf(cmd.OutOrStdout(), "removed command %s\n", link)
+			fmt.Fprintln(out, "removed autostart")
+			for _, removed := range platform.RemoveCommand(binPath) {
+				fmt.Fprintf(out, "removed command %s\n", removed)
 			}
 			return nil
 		},

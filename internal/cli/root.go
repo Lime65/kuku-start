@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	tomlstore "github.com/Lime65/kuku-start/internal/adapter/config/toml"
-	platform "github.com/Lime65/kuku-start/internal/platform/darwin"
+	"github.com/Lime65/kuku-start/internal/platform"
 )
 
 // Exit codes are part of the CLI contract (scripts depend on them).

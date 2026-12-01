@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
@@ -42,7 +43,11 @@ func newInitCmd() *cobra.Command {
 				return failf(exitError, "%v", err)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "created %s\n", path)
-			fmt.Fprintln(cmd.OutOrStdout(), "next: kuku add cmd+shift+o --app com.apple.Safari")
+			if runtime.GOOS == "windows" {
+				fmt.Fprintln(cmd.OutOrStdout(), `next: kuku add ctrl+shift+o --path "C:\Path\App.exe"`)
+			} else {
+				fmt.Fprintln(cmd.OutOrStdout(), "next: kuku add cmd+shift+o --app com.apple.Safari")
+			}
 			return nil
 		},
 	}

@@ -11,9 +11,8 @@ import (
 	"io"
 	"net"
 	"os"
+	"syscall"
 	"time"
-
-	"golang.org/x/sys/unix"
 
 	"github.com/Lime65/kuku-start/internal/port"
 )
@@ -37,7 +36,7 @@ func Call(ctx context.Context, socketPath, cmd string) (Response, error) {
 	dialer := net.Dialer{Timeout: 2 * time.Second}
 	conn, err := dialer.DialContext(ctx, "unix", socketPath)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ECONNREFUSED) {
+		if errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
 			return Response{}, fmt.Errorf("%w (%s)", ErrNotRunning, socketPath)
 		}
 		return Response{}, fmt.Errorf("connect to daemon: %w", err)
