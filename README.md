@@ -1,11 +1,11 @@
 # kuku-start
 
-macOS / Windows（实验性）全局热键启动器：按下 `⌘⇧O` 打开 Safari，`⌃⌥T` 打开终端。
+macOS / Windows 全局热键启动器：按下 `⌘⇧O` 打开 Safari，`⌃⌥T` 打开终端。
 无 GUI、不需要辅助功能授权，TOML 配置，可选用 TUI 编辑。
 
 ## 环境要求
 
-- macOS 13+，或 Windows 10+（实验性，尚未真机验证）
+- macOS 13+，或 Windows 10+
 - 从源码构建需要 Go 1.26+、git；macOS 还需要 make（Command Line Tools），Windows 用 PowerShell
 
 ## 安装
@@ -22,7 +22,7 @@ kuku tui
 
 `make setup` 会构建并一次性完成：
 
-- 配置不存在时创建默认配置（已有的绝不覆盖）；
+- 配置不存在时创建默认配置（已有的不覆盖）；
 - 把二进制装到 `~/Library/Application Support/kuku-start/bin/`，注册登录自启；
 - 把 `kuku` 软链进 `PATH` 里可写的目录（`/opt/homebrew/bin`、`/usr/local/bin`、`~/.local/bin`、`~/bin`）；
 - 一个可写目录都没有时，打印一条 `sudo ln -sf ...` 让你自己决定。
