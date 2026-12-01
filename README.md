@@ -55,7 +55,7 @@ tar -xzf kuku-start_*_darwin_arm64.tar.gz
 xattr -d com.apple.quarantine ./kuku
 ```
 
-### Windows（实验性）
+### Windows
 
 前置：Windows 10+、Go 1.26+、git。全程普通用户权限，不需要管理员。
 
