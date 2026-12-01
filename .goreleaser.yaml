@@ -8,9 +8,10 @@ builds:
     binary: kuku
     env:
       - CGO_ENABLED=0
+    # Windows targets are enabled once the Windows build has been validated on
+    # real hardware; the code already compiles for GOOS=windows.
     goos:
       - darwin
-      - windows
     goarch:
       - arm64
       - amd64
