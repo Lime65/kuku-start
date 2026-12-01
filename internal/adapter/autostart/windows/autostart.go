@@ -28,8 +28,13 @@ type Autostart struct{ valueName string }
 func New(valueName string) *Autostart { return &Autostart{valueName: valueName} }
 
 func (a *Autostart) command(spec port.AutostartSpec) string {
-	return fmt.Sprintf("%q run --config %q", spec.Binary, spec.ConfigPath)
+	// Windows paths cannot contain quotes, so plain quoting is enough. Do not
+	// use %q: it escapes backslashes for Go syntax and produces a Run value
+	// like "C:\\Users\\..." that Explorer cannot launch.
+	return quoteArg(spec.Binary) + " run --config " + quoteArg(spec.ConfigPath)
 }
+
+func quoteArg(s string) string { return `"` + s + `"` }
 
 // Install writes the Run value; no administrator rights are needed.
 func (a *Autostart) Install(_ context.Context, spec port.AutostartSpec) error {
