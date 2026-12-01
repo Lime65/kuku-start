@@ -41,8 +41,10 @@ func TestRender(t *testing.T) {
 			t.Errorf("plist missing %q\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "~") {
-		t.Error("plist contains an unexpanded tilde")
+	// Windows temp paths contain short names like RUNNER~1, so only a
+	// leading tilde (an unexpanded home) is a problem.
+	if strings.Contains(out, "<string>~/") || strings.Contains(out, `<string>~\`) {
+		t.Error("plist contains an unexpanded tilde home path")
 	}
 }
 
