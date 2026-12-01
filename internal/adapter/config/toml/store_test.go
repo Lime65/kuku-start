@@ -3,6 +3,7 @@ package toml
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -13,7 +14,10 @@ import (
 	"github.com/Lime65/kuku-start/internal/core"
 )
 
-const sample = `
+func sampleConfig(t *testing.T) string {
+	t.Helper()
+	appPath := filepath.ToSlash(filepath.Join(t.TempDir(), "Ghostty.app"))
+	return fmt.Sprintf(`
 version = 1
 
 [options]
@@ -27,15 +31,16 @@ app = "com.apple.Safari"
 
 [[bindings]]
 hotkey = "ctrl+opt+t"
-path = "/Applications/Ghostty.app"
+path = %q
 
 [[bindings]]
 hotkey = "cmd+shift+g"
 url = "https://github.com"
-`
+`, appPath)
+}
 
 func TestDecode(t *testing.T) {
-	cfg, err := Decode([]byte(sample))
+	cfg, err := Decode([]byte(sampleConfig(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +99,7 @@ func TestDecodeErrors(t *testing.T) {
 }
 
 func TestEncodeRoundTrip(t *testing.T) {
-	cfg, err := Decode([]byte(sample))
+	cfg, err := Decode([]byte(sampleConfig(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +121,7 @@ func TestSaveLoadAtomic(t *testing.T) {
 	path := filepath.Join(dir, "config.toml")
 	store := NewStore(path)
 
-	cfg, err := Decode([]byte(sample))
+	cfg, err := Decode([]byte(sampleConfig(t)))
 	if err != nil {
 		t.Fatal(err)
 	}

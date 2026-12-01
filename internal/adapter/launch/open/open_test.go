@@ -3,6 +3,7 @@ package open
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -46,6 +47,7 @@ func target(t *testing.T, bundle, path, url string, args []string) core.Target {
 }
 
 func TestLaunchArgs(t *testing.T) {
+	appPath := filepath.Join(t.TempDir(), "X.app")
 	tests := []struct {
 		name   string
 		target core.Target
@@ -53,7 +55,7 @@ func TestLaunchArgs(t *testing.T) {
 	}{
 		{"bundle", target(t, "com.apple.Safari", "", "", nil), []string{openPath, "-b", "com.apple.Safari"}},
 		{"bundle args", target(t, "com.google.Chrome", "", "", []string{"--incognito"}), []string{openPath, "-b", "com.google.Chrome", "--args", "--incognito"}},
-		{"path", target(t, "", "/Applications/X.app", "", nil), []string{openPath, "-a", "/Applications/X.app"}},
+		{"path", target(t, "", appPath, "", nil), []string{openPath, "-a", appPath}},
 		{"url", target(t, "", "", "https://example.com/x", nil), []string{openPath, "https://example.com/x"}},
 	}
 	for _, tt := range tests {

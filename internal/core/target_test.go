@@ -1,8 +1,17 @@
 package core
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
+
+func testAppPath(t *testing.T) string {
+	t.Helper()
+	return filepath.Join(t.TempDir(), "Ghostty.app")
+}
 
 func TestNewTargetBranches(t *testing.T) {
+	appPath := testAppPath(t)
 	tests := []struct {
 		name   string
 		bundle string
@@ -15,7 +24,7 @@ func TestNewTargetBranches(t *testing.T) {
 	}{
 		{name: "bundle", bundle: "com.apple.Safari", kind: TargetAppBundle, value: "com.apple.Safari", ok: true},
 		{name: "bundle with args", bundle: "com.google.Chrome", args: []string{"--incognito"}, kind: TargetAppBundle, value: "com.google.Chrome", ok: true},
-		{name: "path", path: "/Applications/Ghostty.app", kind: TargetAppPath, value: "/Applications/Ghostty.app", ok: true},
+		{name: "path", path: appPath, kind: TargetAppPath, value: appPath, ok: true},
 		{name: "url", url: "https://github.com", kind: TargetURL, value: "https://github.com", ok: true},
 		{name: "both", bundle: "com.a.b", path: "/x.app", ok: false},
 		{name: "none", ok: false},
@@ -54,7 +63,7 @@ func TestTargetString(t *testing.T) {
 		t.Errorf("Label() = %q, want %q", got, want)
 	}
 
-	tg, _ = NewTarget("", "/Applications/X.app", "", nil)
+	tg, _ = NewTarget("", filepath.Join(t.TempDir(), "X.app"), "", nil)
 	if got, want := tg.Label(), "X.app"; got != want {
 		t.Errorf("Label() = %q, want %q", got, want)
 	}
